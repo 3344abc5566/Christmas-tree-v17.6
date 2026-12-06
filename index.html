@@ -578,11 +578,29 @@
     } catch (err) {
       G.active = false;
       camBtn.classList.remove('hide');
-      camBtn.textContent = '无法访问摄像头 · 点击重试';
+      const n = (err && err.name) || 'Error';
+      const map = {
+        NotAllowedError:   '权限被拒绝 / 被策略拦截',
+        PermissionDeniedError: '权限被拒绝',
+        NotFoundError:     '没找到摄像头',
+        NotReadableError:  '摄像头被其他程序占用',
+        SecurityError:     '非 https 环境，浏览器禁用',
+        OverconstrainedError: '分辨率不支持',
+        AbortError:        '启动被中断',
+        TypeError:         '该环境没有媒体设备接口'
+      };
+      camBtn.textContent = '摄像头不可用：' + (map[n] || n) + ' · 点击重试';
+      console.warn('[camera]', n, err);
     }
   }
 
   camBtn.addEventListener('click', startCamera);
+
+  // 环境自检：不安全上下文 / 浏览器不给媒体接口时先提示
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camBtn.textContent = '需 https 或 localhost 才能开摄像头';
+    camBtn.title = '当前页面不是安全上下文，浏览器会直接屏蔽摄像头';
+  }
 
   /* ================= 启动 ================= */
   buildTree();
